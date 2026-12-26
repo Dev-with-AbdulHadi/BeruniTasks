@@ -27,15 +27,14 @@ document.getElementById("userform").addEventListener("submit", async function (e
 
   const response = await fetch("/auth/login", {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ username: name, password }),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: name, password }),
   });
 
   if (response.ok) {
     const data = await response.json();
-    localStorage.setItem(TOKEN_KEY, data.access_token);
-    document.getElementById("login").style.display = "none";
-    document.getElementById("tasks").style.display = "block";
+    settoken(data.access_token);
+    setAuthenticatedView(true);
     loadtasks();
   } else {
     const data = await response.json();
@@ -74,8 +73,7 @@ document.getElementById("signup-btn").addEventListener("click", async function (
   if (loginResponse.ok) {
     const tokenData = await loginResponse.json();
     settoken(tokenData.access_token);
-    document.getElementById("login").style.display = "none";
-    document.getElementById("tasks").style.display = "block";
+    setAuthenticatedView(true);
     alert("Signed up successfully");
     loadtasks();
   } else {
@@ -134,8 +132,7 @@ async function loadtasks() {
 
   if (response.status === 401) {
     localStorage.removeItem(TOKEN_KEY);
-    document.getElementById("tasks").style.display = "none";
-    document.getElementById("login").style.display = "block";
+    setAuthenticatedView(false);
     return;
   }
 
@@ -144,23 +141,30 @@ async function loadtasks() {
   taskList.innerHTML = "";
 
   tasks.forEach((task) => {
-    const task_id = task.UserTaskNumber ?? task[2];
-    const title = task.Title ?? task[4];
-    const completed = Boolean(task.Completed ?? task[5]);
+    const taskId = task.id ?? task[0];
+    const taskNumber = task.UserTaskNumber ?? task[1];
+    const title = task.Title ?? task[3];
+    const completed = Boolean(task.Completed ?? task[4]);
 
     const row = document.createElement("tr");
-    row.innerHTML = `
-      <td>${task_id}</td>
-      <td>${title}</td>
-      <td>${completed ? "Completed" : "Pending"}</td>
-    `;
+    const taskNumberCell = document.createElement("td");
+    taskNumberCell.textContent = taskNumber;
+    row.appendChild(taskNumberCell);
+
+    const titleCell = document.createElement("td");
+    titleCell.textContent = title;
+    row.appendChild(titleCell);
+
+    const statusCell = document.createElement("td");
+    statusCell.textContent = completed ? "Completed" : "Pending";
+    row.appendChild(statusCell);
 
     const actionCell = document.createElement("td");
     if (!completed) {
       const button = document.createElement("button");
       button.textContent = "✅";
       button.addEventListener("click", async function () {
-        const res = await fetch(`/complete/${id}`, {
+        const res = await fetch(`/complete/${taskId}`, {
           method: "PUT",
           headers: getAuthHeaders(),
         });
@@ -172,7 +176,7 @@ async function loadtasks() {
     const deleteButton = document.createElement("button");
     deleteButton.textContent = "🗑";
     deleteButton.addEventListener("click", async function () {
-      await deleteTasks(id);
+      await deleteTasks(taskId);
     });
 
     const deleteCell = document.createElement("td");
