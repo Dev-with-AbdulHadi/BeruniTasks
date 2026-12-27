@@ -69,7 +69,7 @@ def create_access_token (user_id : int) -> str:
 
 @router.post ("/signup", response_model=UserOut, status_code=201)
 @limiter.limit("5/minute")
-def signup (credentials:UserIn) -> UserOut :
+def signup (request: Request, credentials:UserIn) -> UserOut :
     try:
         conn = sqlite3.connect ("users.db", check_same_thread=False)
         cursor = conn.cursor()

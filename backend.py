@@ -1,10 +1,13 @@
-from fastapi                 import FastAPI, Form, HTTPException, Depends
+from fastapi                 import FastAPI, Form, HTTPException, Depends, Request
 from fastapi.responses       import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pathlib                 import Path as FilePath
 from pydantic                import BaseModel
 from authentication import create_userdb ,get_current_user ,limiter ,router as auth_router
 from contextlib import asynccontextmanager
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 import sqlite3
 
 def init_tasksdb():
@@ -35,6 +38,9 @@ async def lifespan (app:FastAPI):
     yield
 
 app = FastAPI(lifespan=lifespan)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)
 app.include_router(auth_router)
 
 def get_db():
@@ -73,6 +79,7 @@ def serve_styles_css():
 @app.post("/add")
 @limiter.limit("10/minute")
 def add_task (
+    request: Request,
     Title: str = Form(min_length=1),
     Completed: bool = Form(False),
     user_id: int = Depends(get_current_user),
@@ -98,7 +105,7 @@ def add_task (
 
 @app.get("/tasks")
 @limiter.limit("10/minute")
-def show_tasks (user_id : int = Depends (get_current_user),conn : sqlite3.Connection = Depends (get_db)):
+def show_tasks (request: Request, user_id : int = Depends (get_current_user),conn : sqlite3.Connection = Depends (get_db)):
     cursor = conn.cursor()
     rows = cursor.execute(
         """SELECT id, UserTaskNumber, user_id, Title, Completed 
@@ -108,7 +115,7 @@ def show_tasks (user_id : int = Depends (get_current_user),conn : sqlite3.Connec
 
 @app.put("/complete/{task_id}")
 @limiter.limit("10/minute")
-def complete_task(task_id : int ,user_id : int = Depends (get_current_user) , conn : sqlite3.Connection = Depends(get_db)):
+def complete_task(request: Request, task_id : int ,user_id : int = Depends (get_current_user) , conn : sqlite3.Connection = Depends(get_db)):
     cursor = conn.cursor()
     cursor.execute ("UPDATE tasks SET Completed = 1 WHERE id = ? AND user_id = ?", (task_id,user_id))
     conn.commit()
@@ -118,7 +125,7 @@ def complete_task(task_id : int ,user_id : int = Depends (get_current_user) , co
 
 @app.delete("/delete/{task_id}")
 @limiter.limit("10/minute")
-def delete_task (task_id : int ,user_id : int = Depends(get_current_user)  ,conn : sqlite3.Connection = Depends(get_db)):
+def delete_task (request: Request, task_id : int ,user_id : int = Depends(get_current_user)  ,conn : sqlite3.Connection = Depends(get_db)):
     cursor = conn.cursor()
     cursor.execute ("DELETE FROM tasks WHERE id = ? AND user_id = ?", (task_id,user_id))
     conn.commit()
