@@ -3,7 +3,7 @@ from fastapi.responses       import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pathlib                 import Path as FilePath
 from pydantic                import BaseModel
-from authentication import create_userdb ,get_current_user ,router as auth_router
+from authentication import create_userdb ,get_current_user ,limiter ,router as auth_router
 from contextlib import asynccontextmanager
 import sqlite3
 
@@ -71,6 +71,7 @@ def serve_styles_css():
     return FileResponse(target, media_type="text/css")
 
 @app.post("/add")
+@limiter.limit("10/minute")
 def add_task (
     Title: str = Form(min_length=1),
     Completed: bool = Form(False),
@@ -96,6 +97,7 @@ def add_task (
     return {"message" : f"{task.Title} Added successfully" }
 
 @app.get("/tasks")
+@limiter.limit("10/minute")
 def show_tasks (user_id : int = Depends (get_current_user),conn : sqlite3.Connection = Depends (get_db)):
     cursor = conn.cursor()
     rows = cursor.execute(
@@ -105,6 +107,7 @@ def show_tasks (user_id : int = Depends (get_current_user),conn : sqlite3.Connec
     return [dict(row) for row in rows]
 
 @app.put("/complete/{task_id}")
+@limiter.limit("10/minute")
 def complete_task(task_id : int ,user_id : int = Depends (get_current_user) , conn : sqlite3.Connection = Depends(get_db)):
     cursor = conn.cursor()
     cursor.execute ("UPDATE tasks SET Completed = 1 WHERE id = ? AND user_id = ?", (task_id,user_id))
@@ -114,6 +117,7 @@ def complete_task(task_id : int ,user_id : int = Depends (get_current_user) , co
     return {"message": "Updated", "id" : task_id}
 
 @app.delete("/delete/{task_id}")
+@limiter.limit("10/minute")
 def delete_task (task_id : int ,user_id : int = Depends(get_current_user)  ,conn : sqlite3.Connection = Depends(get_db)):
     cursor = conn.cursor()
     cursor.execute ("DELETE FROM tasks WHERE id = ? AND user_id = ?", (task_id,user_id))
