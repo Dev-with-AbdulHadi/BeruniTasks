@@ -5,10 +5,13 @@ from pwdlib import PasswordHash
 from pydantic import BaseModel, ConfigDict, field_validator, Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from datetime import datetime, timedelta, timezone
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 import jwt
 import sqlite3
 
 router = APIRouter (prefix="/auth",tags=["auth"])
+limiter = Limiter(key_func=get_remote_address)
 
 class AuthSettings(BaseSettings):
     SECRET_KEY : str
@@ -65,6 +68,7 @@ def create_access_token (user_id : int) -> str:
     return jwt.encode(payload=payload,key=settings.SECRET_KEY,algorithm=settings.ALGORITHM)
 
 @router.post ("/signup", response_model=UserOut, status_code=201)
+@limiter.limit("5/minute")
 def signup (credentials:UserIn) -> UserOut :
     try:
         conn = sqlite3.connect ("users.db", check_same_thread=False)
@@ -82,6 +86,7 @@ def signup (credentials:UserIn) -> UserOut :
         conn.close()
 
 @router.post ("/login", response_model=Token, status_code=200)
+@limiter.limit("5/minute")
 async def login(request: Request) -> Token:
     content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
     try:
