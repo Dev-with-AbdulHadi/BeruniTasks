@@ -127,6 +127,19 @@ def plan_migrations(
     )
 
 
+def _validate_history_table_columns(columns: Sequence[tuple]) -> None:
+    expected = [
+        ("version", "text", "NO", "NO", None),
+        ("checksum", "text", "NO", "NO", None),
+        ("applied_at", "timestamp with time zone", "NO", "NO", None),
+        ("applied_order", "bigint", "NO", "YES", "ALWAYS"),
+    ]
+    if columns != expected:
+        raise MigrationHistoryError(
+            "The schema_migrations table has an unexpected definition."
+        )
+
+
 def _ensure_history_table(connection: psycopg.Connection) -> None:
     exists = connection.execute(
         "SELECT to_regclass('public.schema_migrations')"
@@ -162,22 +175,13 @@ def _ensure_history_table(connection: psycopg.Connection) -> None:
 
     columns = connection.execute(
         """
-        SELECT column_name, data_type, is_nullable
+        SELECT column_name, data_type, is_nullable, is_identity, identity_generation
         FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = 'schema_migrations'
         ORDER BY ordinal_position
         """
     ).fetchall()
-    expected = [
-        ("version", "text", "NO"),
-        ("checksum", "text", "NO"),
-        ("applied_at", "timestamp with time zone", "NO"),
-        ("applied_order", "bigint", "NO"),
-    ]
-    if columns != expected:
-        raise MigrationHistoryError(
-            "The schema_migrations table has an unexpected definition."
-        )
+    _validate_history_table_columns(columns)
 
     constraints = {
         row[0]

@@ -4,7 +4,7 @@ import pytest
 
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
-os.environ["SECRET_KEY"] = "pytest-only-secret-key"
+os.environ["SECRET_KEY"] = "pytest-only-secret-key-0123456789abcdef"
 
 if TEST_DATABASE_URL:
     configured_database_url = os.environ.get("DATABASE_URL")

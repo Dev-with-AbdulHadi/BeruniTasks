@@ -8,7 +8,9 @@ Copy `.env.example` to `.env` and replace its placeholders. Keep `.env` out of v
 - `MIGRATIONS_DATABASE_URL` is used only by the migration runner and must be a direct, non-pooled PostgreSQL connection.
 - `SECRET_KEY` signs JWTs and must be a strong private value.
 
-The application pool defaults to 1–10 connections per worker, a 10-second checkout timeout, a 5-second connect timeout, a 30-minute maximum connection lifetime, and a 5-minute maximum idle time. Account for all application workers when choosing the maximum pool size.
+The application pool defaults to 1–10 connections per worker. `POOL_MAX_WAITING=50` limits how many callers can wait in the queue for a connection; if all 50 waiting slots are occupied, the pool rejects another checkout with `TooManyRequests`. A caller already waiting can receive `PoolTimeout` when `POOL_TIMEOUT_SECONDS` (10 seconds by default) expires. The pool also defaults to a 5-second connection timeout, a 30-minute maximum connection lifetime, and a 5-minute maximum idle time.
+
+Account for all application workers when choosing the maximum pool size.
 
 ## Migrations
 

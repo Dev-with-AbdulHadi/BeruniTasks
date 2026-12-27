@@ -7,9 +7,11 @@ from migrate import (
     Migration,
     MigrationChecksumError,
     MigrationLockError,
+    MigrationHistoryError,
     MissingMigrationError,
     MIGRATION_LOCK_ID,
     ReorderedMigrationError,
+    _validate_history_table_columns,
     apply_migrations,
     load_migrations,
     plan_migrations,
@@ -74,6 +76,29 @@ def test_task_number_constraint_is_deferred_until_transaction_end():
 
     assert 'UNIQUE (user_id, "UserTaskNumber")' in sql
     assert "DEFERRABLE INITIALLY DEFERRED" in sql
+
+
+@pytest.mark.parametrize(
+    ("is_identity", "identity_generation"),
+    [("NO", None), ("YES", "BY DEFAULT")],
+)
+def test_history_table_requires_applied_order_identity_column(
+    is_identity,
+    identity_generation,
+):
+    valid_columns = [
+        ("version", "text", "NO", "NO", None),
+        ("checksum", "text", "NO", "NO", None),
+        ("applied_at", "timestamp with time zone", "NO", "NO", None),
+        ("applied_order", "bigint", "NO", "YES", "ALWAYS"),
+    ]
+    _validate_history_table_columns(valid_columns)
+
+    invalid_identity_columns = valid_columns[:-1] + [
+        ("applied_order", "bigint", "NO", is_identity, identity_generation)
+    ]
+    with pytest.raises(MigrationHistoryError, match="unexpected definition"):
+        _validate_history_table_columns(invalid_identity_columns)
 
 
 def test_failed_migration_rolls_back_ddl_and_history(
