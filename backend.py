@@ -63,6 +63,13 @@ def serve_app_js():
         raise HTTPException(status_code=404, detail="app.js not found.")
     return FileResponse(target, media_type="application/javascript")
 
+@app.get("/styles.css")
+def serve_styles_css():
+    target = (FilePath(__file__).parent / "styles.css").resolve()
+    if not target.exists():
+        raise HTTPException(status_code=404, detail="styles.css not found.")
+    return FileResponse(target, media_type="text/css")
+
 @app.post("/add")
 def add_task (
     Title: str = Form(min_length=1),

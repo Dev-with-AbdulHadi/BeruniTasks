@@ -1,44 +1,106 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f3f6fb">
     <title>Task Manager</title>
+    <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+    <main class="app-shell">
+        <header class="topbar">
+            <div class="brand" aria-label="Task Manager">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M7 12.5l3 3L17.5 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <rect x="3.5" y="3.5" width="17" height="17" rx="4" stroke="currentColor" stroke-width="1.8"/>
+                    </svg>
+                </span>
+                <span class="brand-text">Task Manager</span>
+            </div>
+        </header>
 
-    <h1>Task Manager</h1>
+        <section id="login" class="auth-page" aria-labelledby="auth-heading">
+            <div class="auth-card">
+                <h1 id="auth-heading">Welcome back</h1>
+                <p class="subtitle">Sign in to organize your tasks and keep your day moving.</p>
+                <form id="userform">
+                    <div class="field">
+                        <label for="username">Username</label>
+                        <input class="text-input" type="text" id="username" placeholder="Enter your name" autocomplete="username" required>
+                    </div>
+                    <div class="field">
+                        <label for="password">Password</label>
+                        <input class="text-input" type="password" id="password" placeholder="Enter your password" autocomplete="current-password" required>
+                    </div>
+                    <div class="auth-actions">
+                        <button class="button button-primary" type="submit">Log in</button>
+                        <button class="button button-secondary" type="button" id="signup-btn">Create account</button>
+                    </div>
+                </form>
+            </div>
+        </section>
 
-    <div id="login">
-        <form id="userform">
-            <input type="text" id="username" placeholder="Enter your name" required><br>
-            <input type="password" id="password" placeholder="Enter your password" required>
-            <button type="submit">Login</button>
-            <button type="button" id="signup-btn">Signup</button>
-        </form>
-    </div>
+        <section id="tasks" class="dashboard" aria-labelledby="tasks-heading">
+            <div class="dashboard-header">
+                <div>
+                    <span class="eyebrow">Workspace</span>
+                    <h1 id="tasks-heading">My Tasks</h1>
+                </div>
+                <button id="logout-btn" class="logout-button" type="button" aria-label="Log out">
+                    <span aria-hidden="true">â†—</span>
+                    Log out
+                </button>
+            </div>
 
-    <div id="tasks" style="display: none;">
-        <button id="logout-btn" type="button"> Log out </button>
-        <h1>My Tasks</h1>
+            <div class="summary-grid" aria-label="Task summary">
+                <article class="summary-card">
+                    <span>Total tasks</span>
+                    <strong id="total-count">0</strong>
+                </article>
+                <article class="summary-card">
+                    <span>In progress</span>
+                    <strong id="pending-count">0</strong>
+                </article>
+                <article class="summary-card">
+                    <span>Completed</span>
+                    <strong id="completed-count">0</strong>
+                    <div class="progress-track" aria-hidden="true">
+                        <div id="progress-bar" class="progress-bar"></div>
+                    </div>
+                </article>
+            </div>
 
-        <form id="taskform">
-            <input type="text" id="task-title" placeholder="Enter a Task" required>
-            <button type="submit">Add</button>
-        </form>
+            <form id="taskform" class="task-composer">
+                <label for="task-title" class="sr-only">New task</label>
+                <input class="text-input" type="text" id="task-title" placeholder="What needs to be done?" required>
+                <button class="button button-primary" type="submit">Add task</button>
+            </form>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Number</th>
-                    <th>Task</th>
-                    <th>Status</th>
-                    <th></th>
-                    <th>Delete</th>
-                </tr>
-            </thead>
-            <tbody id="task-list"></tbody>
-        </table>
-    </div>
+            <div class="task-panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">No.</th>
+                            <th scope="col">Task</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Done</th>
+                            <th scope="col">Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody id="task-list"></tbody>
+                </table>
+                <div id="empty-state" class="empty-state" role="status">
+                    <div>
+                        <strong>No tasks yet</strong>
+                        <span>Add your first task above to get started.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
 
     <script src="app.js" defer></script>
 </body>

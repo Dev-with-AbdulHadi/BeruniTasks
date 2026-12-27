@@ -139,6 +139,24 @@ async function loadtasks() {
   const tasks = await response.json();
   const taskList = document.getElementById("task-list");
   taskList.innerHTML = "";
+  const totalCount = document.getElementById("total-count");
+  const pendingCount = document.getElementById("pending-count");
+  const completedCount = document.getElementById("completed-count");
+  const progressBar = document.getElementById("progress-bar");
+  const emptyState = document.getElementById("empty-state");
+
+  const completedTasks = tasks.filter((task) =>
+    Boolean(task.Completed ?? task[4])
+  ).length;
+
+  if (totalCount) {totalCount.textContent = String(tasks.length);}
+  if (pendingCount) {pendingCount.textContent = String(tasks.length - completedTasks);}
+  if (completedCount) {completedCount.textContent = String(completedTasks);}
+  if (progressBar) {
+    const progress = tasks.length ? (completedTasks / tasks.length) * 100 : 0;
+    progressBar.style.width = `${progress}%`;
+  }
+  if (emptyState) {emptyState.classList.toggle("visible", tasks.length === 0);}
 
   tasks.forEach((task) => {
     const taskId = task.id ?? task[0];
@@ -153,16 +171,23 @@ async function loadtasks() {
 
     const titleCell = document.createElement("td");
     titleCell.textContent = title;
+    titleCell.className = `task-title${completed ? " completed" : ""}`;
     row.appendChild(titleCell);
 
     const statusCell = document.createElement("td");
-    statusCell.textContent = completed ? "Completed" : "Pending";
+    const statusBadge = document.createElement("span");
+    statusBadge.className = `status-badge ${completed ? "completed" : "pending"}`;
+    statusBadge.textContent = completed ? "Completed" : "In progress";
+    statusCell.appendChild(statusBadge);
     row.appendChild(statusCell);
 
     const actionCell = document.createElement("td");
     if (!completed) {
       const button = document.createElement("button");
-      button.textContent = "✅";
+      button.type = "button";
+      button.className = "icon-button complete";
+      button.setAttribute("aria-label", `Mark "${title}" complete`);
+      button.textContent = "✓";
       button.addEventListener("click", async function () {
         const res = await fetch(`/complete/${taskId}`, {
           method: "PUT",
@@ -171,10 +196,13 @@ async function loadtasks() {
         if (res.ok) {loadtasks();}
       });
       actionCell.appendChild(button);
-    } else {actionCell.textContent = "-";}
+    }
 
     const deleteButton = document.createElement("button");
-    deleteButton.textContent = "🗑";
+    deleteButton.type = "button";
+    deleteButton.className = "icon-button delete";
+    deleteButton.setAttribute("aria-label", `Delete "${title}"`);
+    deleteButton.textContent = "×";
     deleteButton.addEventListener("click", async function () {
       await deleteTasks(taskId);
     });
