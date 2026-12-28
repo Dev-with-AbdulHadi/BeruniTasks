@@ -1,2 +1,20 @@
+[project]
+name = "task-manager-2"
+version = "0.1.0"
+description = "Task Manager API"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "python-multipart",
+    "pydantic",
+    "pydantic-settings",
+    "python-dotenv",
+    "pwdlib[argon2]",
+    "PyJWT",
+    "slowapi",
+    "psycopg[binary,pool]",
+]
+
 [tool.vercel]
 entrypoint = "backend:app"
